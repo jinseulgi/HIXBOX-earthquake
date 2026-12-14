@@ -18,13 +18,13 @@ export async function installEarthquakeCommonUI({session,world,renderer,scene,ca
  let locked=false,started=false,shown=false,agent=null,suppressResume=false,destroyed=false;
  const suspend=()=>{pc.keys.clear();pc.dragging=false;if(document.pointerLockElement)document.exitPointerLock();};
  const ui=createCommonUI({scenario:'earthquake',audioSettings:[{label:'BGM 음량',getValue:()=>bgm.volume,onChange:v=>bgm.setVolume(v)}],evaluate:()=>session.state.finale.evaluation,agent:{name:'삐오'},playWarning:()=>null,
-  extraControls:[['C / Ctrl','몸 낮추기'],['R','시작 위치로'],['삐오와 대화하기','실시간 대화와 상황 판단을 하는 AI 안전 친구예요. 마이크 허용 후 키 없이 말해 보세요.'],['대화 예시','“삐오야, 어디로 가야 해?”, “삐오야, 문 좀 열어줘!”'],['V','수동 음성 인식 · 자동 인식 오류 시 보조'],['마이크 아이콘','클릭하여 음소거 / 다시 켜기 · 이어폰 사용 권장']],
+  extraControls:[['C / Ctrl','몸 낮추기'],['R','시작 위치로'],['삐오의 안내','삐오의 음성 안내를 듣고 안전하게 대피하세요.'],['음성 출처','CLOVA Dubbing']],
   onPause:value=>{if(destroyed)return;agent?.pause(value);quake.effects.pause(value);pc.inputLocked=value||locked;suspend();if(!value&&started&&!suppressResume){if(import.meta.env.DEV&&new URLSearchParams(location.search).get('dev')==='1'){pc.dragMode=true;pc.onLock(true);}else pc.start();}},
   onVolume:value=>{agent?.pio.setVoice({volume:value});quake.effects.volume=value;},
   onInputLock:value=>{locked=value;pc.inputLocked=value||ui.paused;pc.keys.clear();},
   onRestart:()=>{suppressResume=true;agent?.stop();ui.reset();reset();suppressResume=false;started=true;shown=true;ui.show();pc.inputLocked=false;pc.dragMode=true;pc.onLock(true);},onHome:()=>{if(!destroyed)onHome?.();},
  });
- try{agent=await installPioBridge({ui,session,pc,notify,scene,rig,camera,collision,doors:world.doors,scriptedOnly:true,introAI:true});}catch(e){notify('삐오 리소스 연결 실패 · 학교 체험은 계속할 수 있습니다.');console.error(e);}
+ try{agent=await installPioBridge({ui,session,pc,notify,scene,rig,camera,collision,doors:world.doors,scriptedOnly:true,introAI:false});}catch(e){notify('삐오 리소스 연결 실패 · 학교 체험은 계속할 수 있습니다.');console.error(e);}
  const intro=createEarthquakeIntro({session,agent,rig,camera});
  let bgmDebug=null,bgmDebugAge=0;if(import.meta.env.DEV&&new URLSearchParams(location.search).get('dev')==='1'){bgmDebug=document.createElement('pre');bgmDebug.id='bgm-diagnostics';document.querySelector('#earthquake-dev')?.append(bgmDebug);}
  const say=({text,...options})=>agent?agent.say(text,options):ui.speak({text,...options});
