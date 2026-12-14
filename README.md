@@ -1,7 +1,7 @@
 # HIXBOX · 개인 지진 대피 체험
 
 - 공개 사이트: https://jinseulgi.github.io/HIXBOX-earthquake/
-- 메인 사이트: https://dsd2-hixbox.github.io/HIXBOX/
+- 메인 사이트: https://yugyeong050913.github.io/HITBOX-Re-act/
 
 개인 계정 jinseulgi가 소유하는 편집 소스 저장소입니다. main에 변경을 올리면 테스트·빌드 후 GitHub Pages로 자동 배포합니다.
 기존 학교 모델·이동·충돌·문·삐오·STEP 01~07을 포함합니다. 원본 학교 모델은 손실 없는 분할 압축 파일로 보관하며 무결성을 검사합니다. Git LFS나 별도 원본 GLB 다운로드 없이 실행할 수 있습니다.
