@@ -4,7 +4,7 @@ export function connectPioCaptions({pio,ui,tts,setSpeaking=()=>{}}){
  off.push(pio.on('subtitle',line=>{
   if(pending.has(line.id)||shown===line.id)return;
   shown=line.id;let resolve;const finished=new Promise(r=>resolve=r);pending.set(line.id,resolve);
-  ui.speak({text:line.text,expression,timeoutMs:120000},{name:'삐오 · CLOVA Dubbing',play:({volume}={})=>{tts.configure?.({volume:volume??1});return {finished,
+  ui.speak({text:line.text,expression,timeoutMs:120000},{name:'삐오',play:({volume}={})=>{tts.configure?.({volume:volume??1});return {finished,
    pause:()=>tts.pause?.(),resume:()=>tts.resume?.(),stop:()=>{},setVolume:v=>tts.configure?.({volume:v})};}});
   setSpeaking(false);expression=undefined;
  }));
