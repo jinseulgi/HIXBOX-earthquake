@@ -56,7 +56,7 @@ export class EarthquakeSession{
  }
  update(dt,position,{active=true,crouched=false}={}){const s=this.state;s.position={x:position.x,y:position.y,z:position.z};const eye=position.y+(crouched?.33:1.6),ids=this.zones.filter(z=>position.x>=z.min[0]&&position.x<=z.max[0]&&position.z>=z.min[2]&&position.z<=z.max[2]&&(z.type==='underDesk'?position.y>=z.min[1]&&eye<z.max[1]:position.y>=z.min[1]&&position.y<=z.max[1])).map(z=>z.id),previous=s.currentZones;s.currentZones=ids;s.outside=ids.some(id=>this.zones.find(z=>z.id===id)?.type==='outside')||s.exit.enabled&&isWestForecourt(position);
  for(const id of previous)if(!ids.includes(id))this.emit('zone_exit',{zoneId:id});for(const id of ids)if(!previous.includes(id)){const zone=this.zones.find(z=>z.id===id);this.emit('zone_enter',{zoneId:id,zoneType:zone.type});if(active&&s.started&&!s.quake.enabled){if(zone.type==='window'&&s.shaking)this.action('near_window');if(zone.type==='stairs'&&s.stage===5)this.action('choose_stairs');if(zone.type==='outside'){s.outside=true;this.action('exit_building');}}}
- if(!active||!s.started||s.completed)return;dt=Number.isFinite(dt)?Math.max(dt,0):0;if(!s.intro.enabled&&!s.quake.enabled)dt=Math.min(dt,.1);s.elapsed+=dt;s.stageElapsed+=dt;
+ if(!active||!s.started||s.completed)return;if(!s.shaking&&this.dialogueHold?.())return;dt=Number.isFinite(dt)?Math.max(dt,0):0;if(!s.intro.enabled&&!s.quake.enabled)dt=Math.min(dt,.1);s.elapsed+=dt;s.stageElapsed+=dt;
  if(this.updateFinale(dt,position))return;
  if(this.updateExit(dt))return;
  if(this.updateRoute(dt,position))return;

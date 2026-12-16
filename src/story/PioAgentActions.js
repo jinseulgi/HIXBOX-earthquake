@@ -24,7 +24,8 @@ export class PioAgentActions{
  }
  results.push({name:a.name,target:a.target,ok,reason});}
  this.last={token,results};if(results.length)this.session.emit('agent_actions',{request:token.id,results});
- if(results.some(r=>!r.ok))return {say:'지금은 그 문을 열 수 없어. 안전한 위치에서 출구를 다시 확인하자!',actions:results};
+ // Reject unsafe/unknown action proposals without replacing a valid safety explanation with an unrelated door message.
+ if(results.some(r=>!r.ok))return {actions:results};
  return {actions:results};
  }
  update(dt,active){if(!active||this.ui.paused)return;this.age+=dt;this.cooldown=Math.max(0,this.cooldown-dt);this.sample+=dt;if(this.sample<.5)return;const delta=this.sample;this.sample=0;const p=this.rig.position;this.idle=this.lastPosition&&p.distanceTo(this.lastPosition)<.15?this.idle+delta:0;this.lastPosition=p.clone();

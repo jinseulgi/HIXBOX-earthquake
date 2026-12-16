@@ -18,13 +18,13 @@ export async function installEarthquakeCommonUI({session,world,renderer,scene,ca
  let locked=false,started=false,shown=false,agent=null,suppressResume=false,destroyed=false;
  const suspend=()=>{pc.keys.clear();pc.dragging=false;if(document.pointerLockElement)document.exitPointerLock();};
  const ui=createCommonUI({scenario:'earthquake',audioSettings:[{label:'BGM 음량',getValue:()=>bgm.volume,onChange:v=>bgm.setVolume(v)}],evaluate:()=>session.state.finale.evaluation,agent:{name:'삐오'},playWarning:()=>null,
-  extraControls:[['C / Ctrl','몸 낮추기'],['R','시작 위치로'],['삐오의 안내','삐오의 음성 안내를 듣고 안전하게 대피하세요.'],['음성 출처','CLOVA Dubbing']],
+  extraControls:[['C / Ctrl','몸 낮추기'],['R','시작 위치로'],['삐오의 안내','삐오의 음성 안내를 듣고 안전하게 대피하세요.'],['삐오와 대화','마이크를 허용하고 말을 걸어보세요. V키로도 시작할 수 있어요. 대화 중 일반 스토리는 잠시 기다립니다.'],['음성 출처','CLOVA Dubbing']],
   onPause:value=>{if(destroyed)return;agent?.pause(value);quake.effects.pause(value);pc.inputLocked=value||locked;suspend();if(!value&&started&&!suppressResume){if(import.meta.env.DEV&&new URLSearchParams(location.search).get('dev')==='1'){pc.dragMode=true;pc.onLock(true);}else pc.start();}},
   onVolume:value=>{agent?.pio.setVoice({volume:value});quake.effects.volume=value;},
   onInputLock:value=>{locked=value;pc.inputLocked=value||ui.paused;pc.keys.clear();},
   onRestart:()=>{suppressResume=true;agent?.stop();ui.reset();reset();suppressResume=false;started=true;shown=true;ui.show();pc.inputLocked=false;pc.dragMode=true;pc.onLock(true);},onHome:()=>{if(!destroyed)onHome?.();},
  });
- try{agent=await installPioBridge({ui,session,pc,notify,scene,rig,camera,collision,doors:world.doors,scriptedOnly:true,introAI:false});}catch(e){notify('삐오 리소스 연결 실패 · 학교 체험은 계속할 수 있습니다.');console.error(e);}
+ try{agent=await installPioBridge({ui,session,pc,notify,scene,rig,camera,collision,doors:world.doors,scriptedOnly:true,introAI:true});}catch(e){notify('삐오 리소스 연결 실패 · 학교 체험은 계속할 수 있습니다.');console.error(e);}
  const intro=createEarthquakeIntro({session,agent,rig,camera});
  let bgmDebug=null,bgmDebugAge=0;if(import.meta.env.DEV&&new URLSearchParams(location.search).get('dev')==='1'){bgmDebug=document.createElement('pre');bgmDebug.id='bgm-diagnostics';document.querySelector('#earthquake-dev')?.append(bgmDebug);}
  const say=({text,...options})=>agent?agent.say(text,options):ui.speak({text,...options});
@@ -40,7 +40,8 @@ export async function installEarthquakeCommonUI({session,world,renderer,scene,ca
  const exit=createEarthquakeExit({session,world,scene,collision,quake:quakeRuntime,ui,agent,preparation,rig});
  const finale=createEarthquakeFinale({session,scene,ui,agent,preparation,rig});
  const agentActions=agent?new PioAgentActions({session,world,rig,agent,ui,exit}):null;agent?.attachController(agentActions);
- const transitionGate=new StoryTransitionGate(session,()=>preparation.speaking||['speaking','thinking'].includes(agent?.status.phase));
+ const transitionGate=new StoryTransitionGate(session,()=>preparation.speaking||['speaking','thinking'].includes(agent?.status.phase),()=>agent?.dialogueHold??false);
+ const previousHold=session.dialogueHold;session.dialogueHold=()=>agent?.dialogueHold??false;
  const offAgent=session.subscribeRuntime(({event})=>{if(['session_restarted','quake_debug_restart'].includes(event.type)){agentActions?.reset();transitionGate.reset();}});
  const applyChoices=()=>selection.setChoices(session.state.exit.phase!=='inactive'?exit.choices:session.state.route.phase!=='inactive'?routeRuntime.choices:session.state.quake.phase==='shaking'?quakeRuntime.choices:['active','complete'].includes(session.state.preparation.phase)?preparation.choices:selectionForStage(world,session.state.stage,startDoor));applyChoices();
  if(import.meta.env.DEV&&new URLSearchParams(location.search).get('dev')==='1'){const {installPreparationDev}=await import('./PreparationDev.js');installPreparationDev({session,preparation,reset,rig,camera,pc,collision});const {installRouteDev}=await import('./RouteDev.js');installRouteDev({session,preparation,route:routeRuntime,reset,rig,camera,pc,collision,agent});const {installExitDev}=await import('./ExitDev.js');installExitDev({session,preparation,exit,reset,rig,camera,pc,collision,agent});const {installFinaleDev}=await import('./FinaleDev.js');installFinaleDev({session,preparation,finale,reset,rig,pc,collision,agent});const {installCompanionDev}=await import('./CompanionDev.js');installCompanionDev({session,agent,rig,pc,reset,collision,quake:quakeRuntime});}
@@ -66,6 +67,6 @@ export async function installEarthquakeCommonUI({session,world,renderer,scene,ca
   update(dt,target,active){bgm.update(dt,session.state,{paused:!started||document.hidden||ui.page!=='result'&&(!active||ui.paused),speaking:agent?.status.voicePlaying||agent?.status.phase==='speaking'||agent?.status.phase==='listening'});if(bgmDebug&&(bgmDebugAge+=dt)>.25){bgmDebugAge=0;bgmDebug.textContent=JSON.stringify({bgm:bgm.diagnostics,agentDecision:agentActions?.last,transitions:[...transitionGate.pending.keys()]});}quakeRuntime.update(dt,started&&active&&!ui.paused);preparation.update(dt,started&&active&&!ui.paused);routeRuntime.update(dt,started&&active&&!ui.paused);exit.update(dt,started&&active&&!ui.paused);finale.update(dt,started&&active&&!ui.paused);intro.update(started&&active&&!ui.paused&&!pc.inputLocked);transitionGate.update(dt,started&&active&&!ui.paused);agentActions?.update(dt,started&&active&&!ui.paused);const usable=active&&!pc.inputLocked&&selection.canInteract(target)?target:null;
    ui.hint(routeRuntime.hint??preparation.hint??(usable?usable.userData.interactionLabel().replace(/^E\s*(키로|·)?\s*/,''):null));
    selection.update({aimed:usable,inRange:usable,ms:dt*1000,enabled:started});ui.tick(dt*1000);},
-  render(){outlines.render(renderer,scene,camera);},destroy(){if(destroyed)return;destroyed=true;offAgent();transitionGate.destroy();agent?.attachController(null);bgmDebug?.remove();offBgm();bgm.destroy();suppressResume=true;interaction.fromCamera=previousFromCamera;interaction.activate=previousActivate;finale.destroy();exit.destroy();routeRuntime.destroy();preparation.destroy();quakeRuntime.destroy();intro.destroy();unsubscribe();agent?.destroy();ui.destroy();outlines.dispose();}
+  render(){outlines.render(renderer,scene,camera);},destroy(){if(destroyed)return;destroyed=true;offAgent();transitionGate.destroy();session.dialogueHold=previousHold;agent?.attachController(null);bgmDebug?.remove();offBgm();bgm.destroy();suppressResume=true;interaction.fromCamera=previousFromCamera;interaction.activate=previousActivate;finale.destroy();exit.destroy();routeRuntime.destroy();preparation.destroy();quakeRuntime.destroy();intro.destroy();unsubscribe();agent?.destroy();ui.destroy();outlines.dispose();}
  };
 }
